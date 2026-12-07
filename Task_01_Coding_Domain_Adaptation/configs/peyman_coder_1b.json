@@ -1,0 +1,36 @@
+{
+  "model": {
+    "vocab_size": 32000,
+    "context_length": 256,
+    "d_model": 2048,
+    "n_layers": 22,
+    "n_heads": 16,
+    "n_kv_heads": 4,
+    "d_ff": 5504,
+    "dropout": 0.0,
+    "rope_theta": 10000.0,
+    "gradient_checkpointing": true
+  },
+  "training": {
+    "data_dir": "data/coding",
+    "output_dir": "/content/drive/MyDrive/PeymanAI_Coder/checkpoints",
+    "seed": 1406,
+    "micro_batch_size": 1,
+    "gradient_accumulation_steps": 8,
+    "max_steps": 700,
+    "learning_rate": 1.5e-05,
+    "min_learning_rate": 3e-06,
+    "warmup_steps": 0,
+    "weight_decay": 0.05,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "eval_interval": 25,
+    "eval_batches": 8,
+    "save_interval": 50,
+    "log_interval": 1,
+    "use_8bit_optimizer": true,
+    "save_optimizer": false,
+    "compile_model": false
+  }
+}

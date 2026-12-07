@@ -1,0 +1,192 @@
+{
+  "name": "Peyman AI Article Writing Pipeline - Local Ollama",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1",
+      "name": "شروع دستی",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "topic",
+              "value": "کاربرد هوش مصنوعی در تحلیل قراردادها",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "audience",
+              "value": "مدیران کسب‌وکار و تیم‌های حقوقی",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "tone",
+              "value": "حرفه‌ای، روشن و مستند",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "language",
+              "value": "فارسی",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "تنظیم موضوع مقاله",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const x=$json; const prompt=`یک مقاله فارسی دقیق درباره «${x.topic}» برای ${x.audience} بنویس. لحن: ${x.tone}. ساختار: عنوان، چکیده، مقدمه، 4 بخش با تیتر، مزایا، محدودیت‌ها، نتیجه‌گیری و فهرست ادعاهایی که نیازمند منبع هستند. آمار یا منبع جعل نکن. خروجی را Markdown بده.`; return [{json:{...x,prompt}}];"
+      },
+      "id": "3",
+      "name": "ساخت پرامپت کنترل‌شده",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: 'qwen2.5:3b', prompt: $json.prompt, stream: false } }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "4",
+      "name": "تولید مقاله با Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -40,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const article=$json.response||''; const words=article.trim().split(/\\s+/).filter(Boolean).length; const headings=(article.match(/^#{1,3}\\s/gm)||[]).length; const flags=[]; if(words<350) flags.push('مقاله کوتاه است'); if(headings<5) flags.push('ساختار تیترها ناکافی است'); if(/به طور قطع|صد درصد|بدون هیچ خطا/.test(article)) flags.push('ادعای مطلق نیازمند بازبینی است'); return [{json:{article,quality:{word_count:words,heading_count:headings,status:flags.length?'needs_review':'ready_for_human_review',flags}}}];"
+      },
+      "id": "5",
+      "name": "کنترل کیفیت و ادعاها",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "o1",
+              "name": "article_markdown",
+              "value": "={{ $json.article }}",
+              "type": "string"
+            },
+            {
+              "id": "o2",
+              "name": "quality_report",
+              "value": "={{ JSON.stringify($json.quality, null, 2) }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "6",
+      "name": "خروجی برای بازبینی انسانی",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "شروع دستی": {
+      "main": [
+        [
+          {
+            "node": "تنظیم موضوع مقاله",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "تنظیم موضوع مقاله": {
+      "main": [
+        [
+          {
+            "node": "ساخت پرامپت کنترل‌شده",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ساخت پرامپت کنترل‌شده": {
+      "main": [
+        [
+          {
+            "node": "تولید مقاله با Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "تولید مقاله با Ollama": {
+      "main": [
+        [
+          {
+            "node": "کنترل کیفیت و ادعاها",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "کنترل کیفیت و ادعاها": {
+      "main": [
+        [
+          {
+            "node": "خروجی برای بازبینی انسانی",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
